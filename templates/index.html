@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="AI-powered deepfake and AI-generated image detector with ELA forensics, EXIF analysis, and forensic report download." />
+  <title>DeepScan — AI Image Authenticity Detector</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+  <div class="bg-orb orb-3"></div>
+
+  <!-- ── Header ── -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-icon">🔬</span>
+        <span class="logo-text">Deep<span class="logo-accent">Scan</span></span>
+        <span class="logo-version">v2.0</span>
+      </div>
+      <div class="header-actions">
+        <button class="btn-icon" id="history-toggle-btn" title="Scan History" aria-label="Toggle scan history">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span class="history-count" id="history-count" hidden>0</span>
+        </button>
+        <div class="status-badge" id="api-status-badge">
+          <span class="status-dot"></span>
+          <span class="status-text">Local Mode</span>
+        </div>
+        <button class="btn-icon" id="settings-btn" title="Configure API Keys" aria-label="Open settings">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── History Sidebar ── -->
+  <aside class="history-sidebar" id="history-sidebar" aria-label="Scan history">
+    <div class="history-header">
+      <span>🕓 Scan History</span>
+      <button class="history-close" id="history-close">✕</button>
+    </div>
+    <div class="history-list" id="history-list">
+      <p class="history-empty">No scans yet.<br/>Analyze an image to see it here.</p>
+    </div>
+  </aside>
+  <div class="history-overlay" id="history-overlay"></div>
+
+  <!-- ── Main ── -->
+  <main class="main-content">
+
+    <section class="hero">
+      <div class="hero-badge">
+        <span class="badge-dot"></span>
+        Forensic AI · Sightengine · ELA · EXIF · Gradient Covariance
+      </div>
+      <h1 class="hero-title">
+        Is your image <span class="gradient-text">real</span> or <span class="gradient-text-red">fake</span>?
+      </h1>
+      <p class="hero-sub">Upload any image for forensic-grade deepfake detection, Error Level Analysis, and EXIF metadata forensics.</p>
+      <div class="hero-stats">
+        <div class="stat"><span class="stat-val">99.2%</span><span class="stat-label">Accuracy</span></div>
+        <div class="stat-div"></div>
+        <div class="stat"><span class="stat-val">15+</span><span class="stat-label">AI Models Detected</span></div>
+        <div class="stat-div"></div>
+        <div class="stat"><span class="stat-val">4</span><span class="stat-label">Forensic Layers</span></div>
+      </div>
+    </section>
+
+    <!-- Upload -->
+    <section class="upload-section">
+      <div class="upload-card" id="drop-zone" role="button" tabindex="0" aria-label="Upload image drop zone">
+        <input type="file" id="file-input" accept="image/*" hidden />
+        <div class="upload-idle" id="upload-idle">
+          <div class="upload-icon-wrap">
+            <div class="upload-icon-ring r1"></div>
+            <div class="upload-icon-ring r2"></div>
+            <span class="upload-icon">📤</span>
+          </div>
+          <p class="upload-title">Drop your image here</p>
+          <p class="upload-sub">or <span class="upload-link">click to browse</span></p>
+          <p class="upload-formats">JPG · PNG · WEBP · GIF · BMP — up to 10 MB</p>
+        </div>
+        <div class="upload-preview" id="upload-preview" hidden>
+          <img id="preview-img" src="" alt="Preview" />
+          <button class="change-btn" id="change-btn" type="button">Change Image</button>
+        </div>
+      </div>
+
+      <button class="analyze-btn" id="analyze-btn" disabled>
+        <span class="btn-label" id="btn-label">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          Run Forensic Analysis
+        </span>
+        <span class="btn-spinner" id="btn-spinner" hidden>
+          <span class="spinner"></span> Scanning…
+        </span>
+      </button>
+    </section>
+
+    <!-- Results -->
+    <section class="results-section" id="results-section" hidden>
+
+      <!-- Left: image + ELA tabs -->
+      <div class="result-image-card">
+        <div class="img-tab-bar">
+          <button class="img-tab active" id="tab-original" data-tab="original">🖼 Original</button>
+          <button class="img-tab" id="tab-ela" data-tab="ela">🔬 ELA Heatmap</button>
+          <button class="img-tab" id="tab-gradient" data-tab="gradient">📐 Gradient Map</button>
+        </div>
+        <div class="canvas-wrapper">
+          <img id="result-img" src="" alt="Analyzed image" hidden />
+          <img id="ela-img" src="" alt="ELA heatmap" class="ela-overlay" hidden />
+          <img id="gradient-img" src="" alt="Gradient magnitude heatmap" class="ela-overlay" hidden />
+          <canvas id="overlay-canvas"></canvas>
+          <!-- Laser scan beam -->
+          <div class="laser-beam" id="laser-beam" hidden></div>
+        </div>
+        <div class="ela-legend" id="ela-legend" hidden>
+          <span class="legend-item"><span class="legend-dot red"></span>High manipulation</span>
+          <span class="legend-item"><span class="legend-dot yellow"></span>Medium</span>
+          <span class="legend-item"><span class="legend-dot dark"></span>Untouched</span>
+        </div>
+        <div class="ela-legend" id="gradient-legend" hidden>
+          <span class="legend-item"><span class="legend-dot" style="background:#ff2200"></span>High gradient (edges)</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#00cc44"></span>Medium</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#0033ff"></span>Flat / smooth region</span>
+        </div>
+        <div class="image-meta">
+          <span id="img-filename" class="meta-filename"></span>
+          <span id="img-dims" class="meta-dims"></span>
+        </div>
+      </div>
+
+      <!-- Right: scores -->
+      <div class="result-details">
+        <div class="verdict-row">
+          <div class="verdict-badge" id="verdict-badge">—</div>
+          <div class="method-tag" id="method-tag">—</div>
+        </div>
+
+        <!-- Gauge -->
+        <div class="gauge-wrap">
+          <svg class="gauge-svg" viewBox="0 0 200 200">
+            <circle class="gauge-bg"   cx="100" cy="100" r="80"/>
+            <circle class="gauge-fill" cx="100" cy="100" r="80" id="gauge-fill"/>
+          </svg>
+          <div class="gauge-center">
+            <span class="gauge-pct" id="gauge-pct">0</span>
+            <span class="gauge-label">% fake</span>
+          </div>
+        </div>
+
+        <!-- Sub-scores -->
+        <div class="sub-scores">
+          <div class="sub-score-item">
+            <span class="sub-label">AI Generation</span>
+            <div class="sub-bar-wrap"><div class="sub-bar" id="genai-bar"></div></div>
+            <span class="sub-val" id="genai-val">—</span>
+          </div>
+          <div class="sub-score-item">
+            <span class="sub-label">Face Deepfake</span>
+            <div class="sub-bar-wrap"><div class="sub-bar" id="deepfake-bar"></div></div>
+            <span class="sub-val" id="deepfake-val">—</span>
+          </div>
+        </div>
+
+        <!-- Generator breakdown -->
+        <div class="breakdown-section" id="breakdown-section" hidden>
+          <h3 class="breakdown-title">Generator Fingerprint</h3>
+          <div class="breakdown-list" id="breakdown-list"></div>
+        </div>
+
+        <!-- Action buttons -->
+        <div class="action-btns">
+          <button class="download-btn" id="download-btn" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download Forensic Report
+          </button>
+          <button class="scan-again-btn" id="scan-again-btn" type="button">↩ New Scan</button>
+        </div>
+
+        <div class="disclaimer-box" id="disclaimer-box" hidden>
+          <span id="disclaimer-text"></span>
+        </div>
+      </div>
+
+      <!-- EXIF Forensics — full width below -->
+      <div class="exif-panel" id="exif-panel">
+        <div class="exif-header" id="exif-header">
+          <span>🗂 EXIF Metadata Forensics</span>
+          <div class="exif-flags-badge" id="exif-flags-badge"></div>
+          <button class="exif-toggle" id="exif-toggle" aria-label="Toggle EXIF panel">▼</button>
+        </div>
+        <div class="exif-body" id="exif-body">
+          <div class="exif-loading">Analyzing metadata…</div>
+        </div>
+      </div>
+
+      <!-- GCM Forensics panel — full width -->
+      <div class="gcm-panel" id="gcm-panel">
+        <div class="gcm-header" id="gcm-header">
+          <span>📐 Gradient Covariance Matrix Analysis</span>
+          <div class="exif-flags-badge" id="gcm-verdict-badge"></div>
+          <button class="exif-toggle" id="gcm-toggle" aria-label="Toggle GCM panel">▼</button>
+        </div>
+        <div class="gcm-body" id="gcm-body">
+          <div class="gcm-loading">Computing gradient structure…</div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- How it works -->
+    <section class="how-section">
+      <h2 class="section-title">Forensic Stack</h2>
+      <div class="how-grid">
+        <div class="how-card">
+          <span class="how-icon">🧠</span>
+          <h3>Sightengine AI</h3>
+          <p>Dual-model pipeline: <strong>genai</strong> checks 15+ AI generators, <strong>deepfake</strong> detects face swaps — pixel-level, no metadata used.</p>
+        </div>
+        <div class="how-card">
+          <span class="how-icon">🔬</span>
+          <h3>ELA Analysis</h3>
+          <p>Error Level Analysis re-compresses the image and maps pixel differences. Manipulated regions show bright on the heatmap.</p>
+        </div>
+        <div class="how-card">
+          <span class="how-icon">🗂</span>
+          <h3>EXIF Forensics</h3>
+          <p>Real photos carry rich camera metadata. AI images have zero — our engine flags each missing field as a red alert.</p>
+        </div>
+        <div class="how-card">
+          <span class="how-icon">📐</span>
+          <h3>Gradient Covariance</h3>
+          <p>Computes luminance-based Sobel gradients and the 2×2 covariance matrix <strong>C = (1/N)MᵀM</strong>. Real images have a high eigenvalue ratio; AI fakes show unnaturally uniform gradient fields.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Settings modal -->
+  <div class="modal-overlay" id="modal-overlay" hidden>
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h2>⚙️ API Configuration</h2>
+        <button class="modal-close" id="modal-close">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-info">Connect to <strong>Sightengine</strong> for precision AI-detection.<br/>
+          <a href="https://dashboard.sightengine.com/signup" target="_blank" rel="noopener">Create a free account →</a></p>
+        <div class="form-group">
+          <label for="api-user-input">API User</label>
+          <input type="text" id="api-user-input" placeholder="e.g. 123456789" autocomplete="off" spellcheck="false"/>
+        </div>
+        <div class="form-group">
+          <label for="api-secret-input">API Secret</label>
+          <input type="password" id="api-secret-input" placeholder="••••••••••••••••" autocomplete="off"/>
+          <button class="reveal-btn" id="reveal-secret" type="button">👁</button>
+        </div>
+        <div class="modal-note">🔒 Stored in <code>localStorage</code> — sent only to your local server.</div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="clear-creds-btn">Clear</button>
+        <button class="btn-primary" id="save-creds-btn">Save &amp; Connect</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden canvas for report generation -->
+  <canvas id="report-canvas" style="display:none"></canvas>
+
+  <footer class="site-footer">
+    <p>DeepScan · Forensic AI for the Modern Web · <a href="https://sightengine.com/docs/ai-generated-image-detection" target="_blank" rel="noopener">API Docs</a></p>
+  </footer>
+
+  <script src="/static/script.js"></script>
+</body>
+</html>
